@@ -2,6 +2,6 @@
 
 class SearchController < ApplicationController
   def index
-    render inertia: 'search/index'
+    render inertia: "search/index"
   end
 end

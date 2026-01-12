@@ -2,7 +2,7 @@
 
 class EntriesController < ApplicationController
   def show
-    render inertia: 'entries/show', props: {
+    render inertia: "entries/show", props: {
       id: params[:id]
     }
   end
