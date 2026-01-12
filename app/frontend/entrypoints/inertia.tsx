@@ -1,6 +1,8 @@
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
+import type { ReactNode } from 'react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { AppShell } from '@/components/layout/app-shell'
 
 void createInertiaApp({
   // Set default page title
@@ -22,11 +24,9 @@ void createInertiaApp({
       console.error(`Missing Inertia page component: '${name}.tsx'`)
     }
 
-    // To use a default layout, import the Layout component
-    // and use the following line.
+    // Default layout for all pages
     // see https://inertia-rails.dev/guide/pages#default-layouts
-    //
-    // page.default.layout ||= (page: ReactNode) => (<Layout>{page}</Layout>)
+    page.default.layout ||= (page: ReactNode) => <AppShell>{page}</AppShell>
 
     return page
   },
