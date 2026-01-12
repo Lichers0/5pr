@@ -1,14 +1,13 @@
 import { cn } from "@/lib/utils"
 import { Crown, Sun, Moon, Monitor } from "lucide-react"
-import { useState } from "react"
+import { useTheme } from "@/lib/theme"
 
 export function ProfileSection() {
   const usedMinutes = 42
   const totalMinutes = 60
   const progress = (usedMinutes / totalMinutes) * 100
 
-  // Simple theme state (without next-themes)
-  const [theme, setTheme] = useState<string>("system")
+  const { theme, setTheme } = useTheme()
 
   const themeOptions = [
     { value: "light", label: "Светлая", icon: Sun },

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AppShell } from '@/components/layout/app-shell'
+import { ThemeProvider } from '@/lib/theme'
 
 void createInertiaApp({
   // Set default page title
@@ -34,7 +35,9 @@ void createInertiaApp({
   setup({ el, App, props }) {
     createRoot(el).render(
       <StrictMode>
-        <App {...props} />
+        <ThemeProvider>
+          <App {...props} />
+        </ThemeProvider>
       </StrictMode>
     )
   },
