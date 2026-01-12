@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   end
   root "stream#index"
   resources :entries, only: [:show]
+  get "search", to: "search#index"
   # get 'inertia-example', to: 'inertia_example#index'
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
