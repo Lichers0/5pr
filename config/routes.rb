@@ -4,7 +4,7 @@ Rails.application.routes.draw do
     get "(*path)", to: redirect { |params, req| "#{req.protocol}localhost:#{req.port}/#{params[:path]}" }
   end
   root "stream#index"
-  resources :entries, only: [:show]
+  resources :entries, only: [ :show ]
   get "search", to: "search#index"
   get "settings", to: "settings#index"
   get "record", to: "record#index"
