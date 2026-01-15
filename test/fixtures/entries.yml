@@ -1,0 +1,9 @@
+one:
+  content: "First test entry content"
+  created_at: <%= Time.current %>
+  updated_at: <%= Time.current %>
+
+two:
+  content: "Second test entry content"
+  created_at: <%= 1.day.ago %>
+  updated_at: <%= 1.day.ago %>
