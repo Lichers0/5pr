@@ -2,6 +2,7 @@ import { Link, usePage } from "@inertiajs/react"
 import { cn } from "@/lib/utils"
 import { Layers, Search, User, Play, Square, Mic, Check } from "lucide-react"
 import { usePlayback } from "@/lib/playback-context"
+import { useVoiceRecording } from "@/lib/voice-recording-context"
 
 const navItems = [
   { href: "/", icon: Layers, label: "Поток" },
@@ -30,6 +31,7 @@ export function BottomNav() {
   const isSearchPage = url === "/search"
   const isSettingsPage = url === "/settings"
   const { isPlaying, togglePlay } = usePlayback()
+  const { isRecording, toggleRecording, isConnected } = useVoiceRecording()
 
   return (
     <>
@@ -79,21 +81,23 @@ export function BottomNav() {
               </button>
             ) : isSearchPage ? (
               <button
+                onClick={toggleRecording}
+                disabled={!isConnected}
                 className={cn(
                   "-mt-14",
                   "w-18 h-18 rounded-full",
-                  "bg-primary text-primary-foreground",
                   "border-foreground border",
                   "flex items-center justify-center",
-                  "shadow-xl shadow-primary/30",
-                  "ring-4 ring-primary/20",
-                  "hover:scale-110 hover:shadow-2xl hover:shadow-primary/40 hover:ring-primary/30",
                   "active:scale-95",
                   "transition-all duration-200",
+                  "disabled:opacity-50 disabled:cursor-not-allowed",
+                  isRecording
+                    ? "bg-red-500 text-white shadow-xl shadow-red-500/30 ring-4 ring-red-500/20 hover:shadow-2xl hover:shadow-red-500/40 hover:ring-red-500/30"
+                    : "bg-primary text-primary-foreground shadow-xl shadow-primary/30 ring-4 ring-primary/20 hover:scale-110 hover:shadow-2xl hover:shadow-primary/40 hover:ring-primary/30",
                 )}
-                aria-label="Голосовой поиск"
+                aria-label={isRecording ? "Остановить запись" : "Голосовой поиск"}
               >
-                <Mic className="w-8 h-8" />
+                <Mic className={cn("w-8 h-8", isRecording && "animate-pulse")} />
               </button>
             ) : isSettingsPage ? (
               <button
