@@ -1,40 +1,57 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useLayoutEffect } from "react"
 import { cn } from "@/lib/utils"
 
 interface TranscriptionDisplayProps {
   text: string
   className?: string
+  maxLines?: number
 }
 
 interface Word {
   id: number
   text: string
-  isNew: boolean
+  appearTime: number // timestamp when word should appear
 }
 
-export function TranscriptionDisplay({ text, className }: TranscriptionDisplayProps) {
+export function TranscriptionDisplay({
+  text,
+  className,
+  maxLines = 3
+}: TranscriptionDisplayProps) {
   const [words, setWords] = useState<Word[]>([])
+  const [visibleCount, setVisibleCount] = useState(0)
+  const [hasOverflow, setHasOverflow] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const wordIdRef = useRef(0)
 
-  // Track words and animate new ones
+  // Track words
   useEffect(() => {
     const newWords = text.split(/\s+/).filter(Boolean)
 
     setWords((prevWords) => {
       const prevTexts = prevWords.map((w) => w.text)
       const result: Word[] = []
+      const now = Date.now()
 
       newWords.forEach((wordText, index) => {
         if (index < prevTexts.length && prevTexts[index] === wordText) {
-          // Existing word - keep it, mark as not new
-          result.push({ ...prevWords[index], isNew: false })
+          // Existing word - keep it
+          result.push(prevWords[index])
         } else if (index >= prevTexts.length) {
-          // New word - add with isNew flag
-          result.push({ id: wordIdRef.current++, text: wordText, isNew: true })
+          // New word - add with staggered appear time
+          const delay = (index - prevTexts.length) * 100 // 100ms between words
+          result.push({
+            id: wordIdRef.current++,
+            text: wordText,
+            appearTime: now + delay
+          })
         } else {
           // Word changed - treat as new
-          result.push({ id: wordIdRef.current++, text: wordText, isNew: true })
+          result.push({
+            id: wordIdRef.current++,
+            text: wordText,
+            appearTime: now
+          })
         }
       })
 
@@ -42,24 +59,67 @@ export function TranscriptionDisplay({ text, className }: TranscriptionDisplayPr
     })
   }, [text])
 
-  // Mark words as not new after animation
+  // Animate words appearing one by one
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setWords((prev) => prev.map((w) => ({ ...w, isNew: false })))
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [words.length])
-
-  // Auto-scroll to bottom
-  useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight
+    if (words.length === 0) {
+      setVisibleCount(0)
+      return
     }
-  }, [words])
+
+    const now = Date.now()
+    const nextWordIndex = words.findIndex((w) => w.appearTime > now)
+
+    if (nextWordIndex === -1) {
+      // All words should be visible
+      setVisibleCount(words.length)
+      return
+    }
+
+    // Show words up to current time
+    setVisibleCount(nextWordIndex)
+
+    // Schedule next word
+    const nextWord = words[nextWordIndex]
+    const delay = nextWord.appearTime - now
+
+    const timer = setTimeout(() => {
+      setVisibleCount((prev) => Math.min(prev + 1, words.length))
+    }, delay)
+
+    return () => clearTimeout(timer)
+  }, [words, visibleCount])
+
+  // Check for overflow and scroll
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const hasScroll = container.scrollHeight > container.clientHeight
+    setHasOverflow(hasScroll)
+
+    if (hasScroll) {
+      const lineHeight = 46
+      const targetScroll = container.scrollHeight - container.clientHeight
+      // Round to nearest line
+      const roundedScroll = Math.ceil(targetScroll / lineHeight) * lineHeight
+
+      container.scrollTo({
+        top: roundedScroll,
+        behavior: "smooth",
+      })
+    }
+  }, [visibleCount])
+
+  // Line height in pixels
+  const lineHeight = 28 * 1.625 // ~45.5px
+  const maxHeight = lineHeight * maxLines
 
   if (!text.trim()) {
     return (
-      <div className={cn("text-muted-foreground text-center", className)}>
+      <div
+        className={cn("text-muted-foreground text-center flex items-end justify-center", className)}
+        style={{ height: maxHeight }}
+      >
         <p className="text-lg">Начните говорить...</p>
       </div>
     )
@@ -69,18 +129,17 @@ export function TranscriptionDisplay({ text, className }: TranscriptionDisplayPr
     <div
       ref={containerRef}
       className={cn(
-        "overflow-hidden text-2xl font-medium leading-relaxed",
+        "overflow-y-auto scrollbar-hide text-2xl font-medium leading-relaxed",
+        hasOverflow && "transcription-container",
         className
       )}
+      style={{ maxHeight }}
     >
-      <p className="text-foreground">
-        {words.map((word) => (
+      <p className="text-foreground text-left">
+        {words.slice(0, visibleCount).map((word) => (
           <span
             key={word.id}
-            className={cn(
-              "inline-block mr-2 transition-opacity duration-300",
-              word.isNew ? "animate-fade-in" : "opacity-100"
-            )}
+            className="inline-block mx-1 word-fade-in"
           >
             {word.text}
           </span>

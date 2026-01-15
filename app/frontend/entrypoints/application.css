@@ -159,3 +159,57 @@
 .animate-fade-in {
   animation: fade-in 0.3s ease-out forwards;
 }
+
+/* Hide scrollbar but keep functionality */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Transcription container with fade-out at top */
+.transcription-container {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0,0,0,0.3) 20%,
+    rgba(0,0,0,0.7) 40%,
+    black 60%,
+    black 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0,0,0,0.3) 20%,
+    rgba(0,0,0,0.7) 40%,
+    black 60%,
+    black 100%
+  );
+}
+
+/* Word fade-in animation */
+@keyframes word-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.word-fade-in {
+  animation: word-fade-in 0.5s ease-out forwards;
+}
+
+/* Atom orbit animation */
+@keyframes atomOrbit {
+  0% { transform: rotate(0deg) translateX(38px); }
+  100% { transform: rotate(360deg) translateX(38px); }
+}
+
+@keyframes atomOrbit2x {
+  0% { transform: rotate(0deg) translateX(76px); }
+  100% { transform: rotate(360deg) translateX(76px); }
+}

@@ -6,11 +6,14 @@ import { X, Check } from "lucide-react"
 import { useVoiceRecording } from "@/lib/voice-recording-context"
 import { ConnectionIndicator } from "./connection-indicator"
 import { TranscriptionDisplay } from "./transcription-display"
+import { StatusIndicator } from "./status-indicator"
 
 export function RecordingInterface() {
   const {
     isRecording,
     isConnected,
+    audioLevel,
+    processingStatus,
     startRecording,
     stopRecording,
     transcribedText,
@@ -18,7 +21,6 @@ export function RecordingInterface() {
   } = useVoiceRecording()
 
   const [seconds, setSeconds] = useState(0)
-  const [audioLevel, setAudioLevel] = useState(0)
   const [isSaving, setIsSaving] = useState(false)
 
   // Start recording automatically on mount
@@ -31,15 +33,6 @@ export function RecordingInterface() {
   useEffect(() => {
     if (!isRecording) return
     const interval = setInterval(() => setSeconds((s) => s + 1), 1000)
-    return () => clearInterval(interval)
-  }, [isRecording])
-
-  // Simulate audio level changes (will be replaced with real audio analysis)
-  useEffect(() => {
-    if (!isRecording) return
-    const interval = setInterval(() => {
-      setAudioLevel(Math.random() * 0.8 + 0.2)
-    }, 100)
     return () => clearInterval(interval)
   }, [isRecording])
 
@@ -72,65 +65,32 @@ export function RecordingInterface() {
 
   return (
     <div className="fixed inset-0 z-50 bg-background flex flex-col">
-      {/* Header: Timer + Connection Indicator */}
-      <div className="flex items-center justify-center gap-2 pt-8">
+      {/* Header: Connection + Timer + Status */}
+      <div className="flex items-center justify-center gap-4 pt-8">
         <ConnectionIndicator isConnected={isConnected} />
         <span className="text-sm text-muted-foreground font-mono">
           {formatDuration(seconds)}
         </span>
+        <StatusIndicator status={processingStatus} />
       </div>
 
-      {/* Transcription Display - Upper Third */}
-      <div className="flex-1 max-h-[33vh] px-8 pt-8 overflow-hidden">
-        <TranscriptionDisplay text={transcribedText} className="h-full" />
-      </div>
-
-      {/* Pulsing Sphere Visualization - Center */}
-      <div className="flex-1 flex items-center justify-center">
-        <div className="relative w-48 h-48 flex items-center justify-center">
-          {/* Outer rings */}
-          {[...Array(3)].map((_, i) => (
-            <div
-              key={i}
-              className={cn(
-                "absolute rounded-full border border-primary/20",
-                "transition-all duration-300 ease-out"
-              )}
-              style={{
-                width: `${100 + i * 40 + audioLevel * 30}%`,
-                height: `${100 + i * 40 + audioLevel * 30}%`,
-                opacity: isRecording ? 0.5 - i * 0.15 : 0,
-                transform: `scale(${1 + audioLevel * 0.1 * (3 - i)})`,
-              }}
-            />
-          ))}
-
-          {/* Core sphere */}
-          <div
-            className={cn(
-              "w-32 h-32 rounded-full bg-primary/80",
-              "flex items-center justify-center",
-              "transition-all duration-150 ease-out",
-              "shadow-lg shadow-primary/30"
-            )}
-            style={{
-              transform: isRecording
-                ? `scale(${1 + audioLevel * 0.15})`
-                : "scale(0.9)",
-            }}
-          >
-            <WaveformIcon
-              className="w-12 h-12 text-primary-foreground"
-              level={audioLevel}
-            />
-          </div>
+      {/* Transcription Display */}
+      <div className="pt-8">
+        <div className="max-w-[800px] mx-auto px-4">
+          <TranscriptionDisplay text={transcribedText} maxLines={3} />
         </div>
       </div>
 
+      {/* Atom Visualization - Center */}
+      <div className="flex-1 flex items-center justify-center">
+        <AtomIndicator audioLevel={audioLevel / 100} isRecording={isRecording} />
+      </div>
+
       {/* Bottom Buttons */}
-      <div className="flex items-center justify-between px-12 pb-12">
-        {/* Cancel Button - Left */}
-        <button
+      <div className="max-w-[800px] mx-auto w-full px-4 pb-12">
+        <div className="flex items-center justify-between">
+          {/* Cancel Button - Left */}
+          <button
           onClick={handleCancel}
           className={cn(
             "w-14 h-14 rounded-full",
@@ -163,38 +123,83 @@ export function RecordingInterface() {
           ) : (
             <Check className="w-6 h-6" />
           )}
-        </button>
+          </button>
+        </div>
       </div>
     </div>
   )
 }
 
-function WaveformIcon({
-  className,
-  level,
+function AtomIndicator({
+  audioLevel,
+  isRecording,
 }: {
-  className?: string
-  level: number
+  audioLevel: number
+  isRecording: boolean
 }) {
-  const bars = [0.3, 0.6, 1, 0.7, 0.4]
+  // Satellites move only when there's voice input
+  const isActive = audioLevel > 0.05
+
+  const orbits = [
+    { rotation: 0, duration: 3.5 },
+    { rotation: 60, duration: 4 },
+    { rotation: 120, duration: 4.5 },
+  ]
 
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor">
-      {bars.map((height, i) => {
-        const baseHeight = height * 12
-        const animatedHeight = baseHeight * (0.5 + level * 0.5)
-        const y = 12 - animatedHeight / 2
-        return (
-          <rect
-            key={i}
-            x={2 + i * 4.5}
-            y={y}
-            width={2.5}
-            height={animatedHeight}
-            rx={1.25}
+    <div className="relative w-[360px] h-[360px] flex items-center justify-center">
+      {/* Orbit rings with electrons */}
+      {orbits.map((orbit, i) => (
+        <div
+          key={i}
+          className="absolute w-40 h-40 rounded-full"
+          style={{
+            border: '2px solid rgba(232, 146, 58, 0.15)',
+            boxShadow: 'inset 0 0 30px rgba(232, 146, 58, 0.08)',
+            transform: `rotateY(${orbit.rotation}deg) rotateX(70deg)`,
+            opacity: isRecording ? 1 : 0.3,
+            transition: 'opacity 0.3s ease-out',
+          }}
+        >
+          {/* Trail effect */}
+          <div
+            className="absolute top-1/2 left-0 w-[36px] h-[12px] rounded-[6px] -mt-[6px] -ml-[4px]"
+            style={{
+              background: 'linear-gradient(to left, rgba(232, 146, 58, 0.7), transparent)',
+              filter: 'blur(3px)',
+              animation: `atomOrbit2x ${orbit.duration}s linear infinite`,
+              animationPlayState: isActive ? 'running' : 'paused',
+              animationDelay: `${i * -2.6}s`,
+              opacity: isActive ? 1 : 0.5,
+              transition: 'opacity 0.3s ease-out',
+            }}
           />
-        )
-      })}
-    </svg>
+          {/* Electron */}
+          <div
+            className="absolute top-1/2 left-0 w-[14px] h-[14px] rounded-full -mt-[7px] -ml-[7px]"
+            style={{
+              background: 'radial-gradient(circle, #ffecd9, #e8923a)',
+              boxShadow: '0 0 20px rgba(232, 146, 58, 0.8)',
+              animation: `atomOrbit2x ${orbit.duration}s linear infinite`,
+              animationPlayState: isActive ? 'running' : 'paused',
+              animationDelay: `${i * -2.6}s`,
+            }}
+          />
+        </div>
+      ))}
+
+      {/* Glowing nucleus */}
+      <div
+        className="w-[68px] h-[68px] rounded-full transition-all duration-800 ease-out"
+        style={{
+          background: 'radial-gradient(circle at 30% 30%, #e8d4b8, #d4956a, #c87a3a)',
+          boxShadow: `
+            0 0 ${40 + audioLevel * 20}px rgba(200, 122, 58, 0.25),
+            0 0 ${70 + audioLevel * 30}px rgba(200, 122, 58, 0.12)
+          `,
+          transform: `scale(${0.95 + audioLevel * 0.08})`,
+        }}
+      />
+    </div>
   )
 }
