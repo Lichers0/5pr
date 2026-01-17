@@ -1,25 +1,26 @@
 import { useState } from "react"
-import type { Entry } from "@/lib/mock-data"
+import type { Entry } from "@/types/entry"
 import { cn } from "@/lib/utils"
 
 interface EntryContentProps {
   entry: Entry
 }
 
-type ViewMode = "clean" | "structure" | "raw"
+type ViewMode = "clean" | "structure"
 
 export function EntryContent({ entry }: EntryContentProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("clean")
 
+  const hasStructuredText = entry.structured_text && entry.structured_text.length > 0
+
   const tabs: { id: ViewMode; label: string }[] = [
-    { id: "clean", label: "Чистовик" },
+    { id: "clean", label: "Текст" },
     { id: "structure", label: "Структура" },
-    { id: "raw", label: "Исходник" },
   ]
 
   return (
     <div className="space-y-4">
-      {/* Tab switcher */}
+      {/* Tab switcher - always show */}
       <div className="flex gap-1 p-1 rounded-xl bg-muted">
         {tabs.map((tab) => (
           <button
@@ -41,7 +42,7 @@ export function EntryContent({ entry }: EntryContentProps) {
       <div className="min-h-[200px]">
         {viewMode === "clean" && (
           <div className="prose prose-sm max-w-none">
-            {entry.fullText.split("\n\n").map((paragraph, i) => (
+            {entry.content.split("\n\n").map((paragraph, i) => (
               <p key={i} className="text-foreground/90 leading-relaxed mb-4">
                 {paragraph}
               </p>
@@ -50,20 +51,20 @@ export function EntryContent({ entry }: EntryContentProps) {
         )}
 
         {viewMode === "structure" && (
-          <ul className="space-y-3">
-            {entry.structuredText.map((item, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-                <span className="text-foreground/90">{item}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {viewMode === "raw" && (
-          <div className="p-4 rounded-xl bg-muted/50 font-mono text-sm text-muted-foreground leading-relaxed lowercase">
-            {entry.rawText}
-          </div>
+          hasStructuredText ? (
+            <ul className="space-y-3">
+              {entry.structured_text.map((item, i) => (
+                <li key={i} className="flex items-start gap-3">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
+                  <span className="text-foreground/90">{item}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex items-center justify-center h-[200px] text-muted-foreground">
+              <p>Структура ещё не сформирована</p>
+            </div>
+          )
         )}
       </div>
     </div>

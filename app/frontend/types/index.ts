@@ -6,3 +6,5 @@ export type Flash = {
 export type SharedProps = {
   flash: Flash
 }
+
+export * from "./entry"

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react"
-import { getGreeting, formatDate } from "@/lib/mock-data"
+import { getGreeting, formatDateLabel } from "@/lib/date-utils"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -21,7 +21,11 @@ const MONTHS = [
 
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
-export function StreamHeader() {
+interface StreamHeaderProps {
+  onDateRangeSelect?: (startDate: Date | null, endDate: Date | null) => void
+}
+
+export function StreamHeader({ onDateRangeSelect }: StreamHeaderProps) {
   const [visible, setVisible] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
   const [isCalendarOpen, setIsCalendarOpen] = useState(false)
@@ -81,17 +85,32 @@ export function StreamHeader() {
 
   const isToday = (day: Date) => day.toDateString() === new Date().toDateString()
 
-  const handleApply = () => setIsCalendarOpen(false)
+  const handleApply = () => {
+    onDateRangeSelect?.(startDate, endDate ?? startDate)
+    setIsCalendarOpen(false)
+  }
 
   const handleReset = () => {
     setStartDate(null)
     setEndDate(null)
+    onDateRangeSelect?.(null, null)
   }
 
   const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1))
   const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1))
 
   const days = getDaysInMonth(currentMonth)
+
+  // Format button label when filter is active
+  const getButtonLabel = () => {
+    if (!startDate) return "Выбрать период"
+    if (!endDate || startDate.toDateString() === endDate.toDateString()) {
+      return formatDateLabel(startDate)
+    }
+    return `${formatDateLabel(startDate)} — ${formatDateLabel(endDate)}`
+  }
+
+  const hasActiveFilter = startDate !== null
 
   return (
     <header
@@ -105,7 +124,7 @@ export function StreamHeader() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">{getGreeting()}</h1>
-          <p className="text-muted-foreground mt-1">{formatDate(new Date())}</p>
+          <p className="text-muted-foreground mt-1">{formatDateLabel(new Date())}</p>
         </div>
 
         {/* Desktop Calendar Button */}
@@ -119,10 +138,23 @@ export function StreamHeader() {
               "border border-border",
               "text-secondary-foreground",
               "transition-colors duration-200",
+              hasActiveFilter && "bg-primary/10 border-primary/30"
             )}
           >
             <Calendar className="w-5 h-5" />
-            <span className="text-sm font-medium">Выбрать период</span>
+            <span className="text-sm font-medium">{getButtonLabel()}</span>
+            {hasActiveFilter && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleReset()
+                }}
+                className="ml-1 p-0.5 rounded-full hover:bg-muted"
+                aria-label="Сбросить фильтр"
+              >
+                ×
+              </button>
+            )}
           </button>
 
           {/* Dropdown Calendar */}

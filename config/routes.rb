@@ -5,6 +5,10 @@ Rails.application.routes.draw do
   end
   root "stream#index"
   resources :entries, only: [ :show, :create ]
+
+  namespace :api do
+    resources :entries, only: [ :index, :show, :update ]
+  end
   get "search", to: "search#index"
   get "settings", to: "settings#index"
   get "record", to: "record#index"

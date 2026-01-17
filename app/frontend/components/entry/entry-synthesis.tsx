@@ -1,4 +1,4 @@
-import type { Entry } from "@/lib/mock-data"
+import type { Entry } from "@/types/entry"
 import { cn } from "@/lib/utils"
 
 interface EntrySynthesisProps {
@@ -6,13 +6,13 @@ interface EntrySynthesisProps {
 }
 
 export function EntrySynthesis({ entry }: EntrySynthesisProps) {
-  const moodLabels = {
+  const sentimentLabels = {
     positive: "Позитивное",
     neutral: "Нейтральное",
     negative: "Тревожное",
   }
 
-  const moodColors = {
+  const sentimentColors = {
     positive: "bg-mood-positive text-emerald-600 dark:text-red-400",
     neutral: "bg-mood-neutral text-white",
     negative: "bg-mood-negative text-white",
@@ -20,21 +20,19 @@ export function EntrySynthesis({ entry }: EntrySynthesisProps) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold text-foreground text-balance">{entry.title}</h1>
+      <h1 className="text-2xl font-semibold text-foreground text-balance">
+        {entry.title || "Без заголовка"}
+      </h1>
 
-      <div className="p-4 rounded-xl bg-secondary/50">
-        <p className="text-sm leading-relaxed text-foreground/90">{entry.summary}</p>
-
-        <div className="flex items-center gap-2 mt-4">
-          <span className={cn("text-xs px-2 py-1 rounded-full font-medium", moodColors[entry.mood])}>
-            {moodLabels[entry.mood]}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className={cn("text-xs px-2 py-1 rounded-full font-medium", sentimentColors[entry.sentiment])}>
+          {sentimentLabels[entry.sentiment]}
+        </span>
+        {entry.tags.map((tag) => (
+          <span key={tag} className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+            {tag}
           </span>
-          {entry.tags.map((tag) => (
-            <span key={tag} className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
-              {tag}
-            </span>
-          ))}
-        </div>
+        ))}
       </div>
     </div>
   )

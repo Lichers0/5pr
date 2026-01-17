@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 import { Crown, Sun, Moon, Monitor } from "lucide-react"
-import { useTheme } from "@/lib/theme"
+import { useTheme, type Theme } from "@/lib/theme"
 
 export function ProfileSection() {
   const usedMinutes = 42
@@ -9,7 +9,7 @@ export function ProfileSection() {
 
   const { theme, setTheme } = useTheme()
 
-  const themeOptions = [
+  const themeOptions: { value: Theme; label: string; icon: typeof Sun }[] = [
     { value: "light", label: "Светлая", icon: Sun },
     { value: "dark", label: "Темная", icon: Moon },
     { value: "system", label: "Система", icon: Monitor },

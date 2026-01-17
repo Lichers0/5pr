@@ -1,0 +1,39 @@
+export type Sentiment = "positive" | "neutral" | "negative"
+
+export interface Entry {
+  id: number
+  title: string | null
+  content: string
+  preview: string
+  tags: string[]
+  sentiment: Sentiment
+  structured_text: string[]
+  created_at: string
+}
+
+export interface EntriesMeta {
+  current_page: number
+  total_pages: number
+  total_count: number
+  has_next_page: boolean
+}
+
+export interface EntriesResponse {
+  entries: Entry[]
+  meta: EntriesMeta
+}
+
+export interface DateRange {
+  startDate: Date | null
+  endDate: Date | null
+}
+
+export type PresetKey =
+  | "today"
+  | "yesterday"
+  | "thisWeek"
+  | "lastWeek"
+  | "thisMonth"
+  | "lastMonth"
+  | "thisYear"
+  | "earlier"

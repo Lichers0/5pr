@@ -63,3 +63,6 @@ gem "vite_rails", "~> 3.0"
 
 # Voice processing (STT/TTS/LLM)
 gem "sts_bridge", path: "~/dev/sts/sts_gem/main/sts_bridge"
+
+# OpenAI API client
+gem "ruby-openai", "~> 7.0"
