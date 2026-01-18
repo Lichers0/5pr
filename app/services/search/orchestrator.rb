@@ -46,6 +46,12 @@ module Search
       if include_debug
         response[:debug] = {
           parsed_query: parsed.merge(original: query),
+          timezone: {
+            requested: timezone,
+            resolved: tz.name,
+            current_date_in_tz: current_date.to_s,
+            date_range_utc: build_date_range_utc(parsed.dig(:filters, :date_range), tz)
+          },
           strategy_results: strategy_results,
           merged_ranking: merged_ids,
           total_time_ms: total_time
@@ -80,6 +86,24 @@ module Search
 
     def generate_answer(query, sources)
       Llm::AnswerGenerator.generate(query, sources)
+    end
+
+    def build_date_range_utc(date_range, tz)
+      return nil unless date_range.is_a?(Hash) && date_range[:type] == "absolute"
+
+      result = {}
+
+      if date_range[:from]
+        from_time = tz.local(date_range[:from].year, date_range[:from].month, date_range[:from].day, 0, 0, 0)
+        result[:from_utc] = from_time.utc.iso8601
+      end
+
+      if date_range[:to]
+        to_time = tz.local(date_range[:to].year, date_range[:to].month, date_range[:to].day, 23, 59, 59)
+        result[:to_utc] = to_time.utc.iso8601
+      end
+
+      result.presence
     end
   end
 end
