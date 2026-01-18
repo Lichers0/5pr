@@ -36,11 +36,20 @@ module Search
     private
 
     def generate_embedding(text)
-      # TODO: Replace with actual OpenAI API call
-      # For now, return deterministic fake embedding based on text hash
-      seed = text.hash.abs
-      rng = Random.new(seed)
-      Array.new(DIMENSIONS) { rng.rand(-1.0..1.0) }
+      response = openai_client.embeddings(
+        parameters: {
+          model: EMBEDDING_MODEL,
+          input: text
+        }
+      )
+
+      response.dig("data", 0, "embedding")
+    end
+
+    def openai_client
+      @openai_client ||= OpenAI::Client.new(
+        access_token: Rails.application.credentials.dig(:openai, :api_key) || ENV.fetch("OPENAI_API_KEY", nil)
+      )
     end
 
     def build_query_text(parsed_query)
