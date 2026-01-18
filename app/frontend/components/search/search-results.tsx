@@ -21,10 +21,18 @@ export function SearchResults({ result, isSearching, history }: SearchResultsPro
 
   if (!result) return null
 
+  // Get current query from the last history item
+  const currentQuery = history.length > 0 ? history[history.length - 1].query : null
+
   return (
     <div className="space-y-8">
       {/* Latest result */}
       <div className="space-y-4">
+        {/* Question */}
+        {currentQuery && (
+          <p className="text-lg font-medium text-foreground">{currentQuery}</p>
+        )}
+
         {/* AI Answer */}
         <div className="p-5 rounded-2xl bg-card">
           <p className="text-foreground leading-relaxed">{result.answer}</p>
@@ -36,19 +44,24 @@ export function SearchResults({ result, isSearching, history }: SearchResultsPro
         </div>
 
         {/* Source cards */}
-        <div className="space-y-2">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide">Источники</p>
-          {result.sources.map((source) => (
-            <Link
-              key={source.id}
-              href={`/entries/${source.id}`}
-              className="block p-4 rounded-xl bg-secondary/50 hover:bg-accent/50 transition-colors"
-            >
-              <h4 className="font-medium text-foreground text-sm">{source.title}</h4>
-              <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{source.snippet}</p>
-            </Link>
-          ))}
-        </div>
+        {result.sources.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Источники</p>
+            {result.sources.map((source) => (
+              <Link
+                key={source.id}
+                href={`/entries/${source.id}`}
+                className="block p-4 rounded-xl bg-secondary/50 hover:bg-accent/50 transition-colors"
+              >
+                <div className="flex items-center justify-between">
+                  <h4 className="font-medium text-foreground text-sm">{source.title}</h4>
+                  <span className="text-[10px] text-muted-foreground/50">#{source.id}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{source.snippet}</p>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* History */}

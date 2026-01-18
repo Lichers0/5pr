@@ -1,6 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require "minitest/mock"
 
 module ActiveSupport
   class TestCase
@@ -10,6 +11,17 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
+    # Helper for stubbing LLM::Client methods
+    def stub_llm_json_chat(response)
+      Llm::Client.instance.stub :json_chat, response do
+        yield
+      end
+    end
+
+    def stub_llm_chat(response)
+      Llm::Client.instance.stub :chat, response do
+        yield
+      end
+    end
   end
 end

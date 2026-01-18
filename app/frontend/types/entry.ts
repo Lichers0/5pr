@@ -37,3 +37,21 @@ export type PresetKey =
   | "lastMonth"
   | "thisYear"
   | "earlier"
+
+export interface EntryDebug {
+  enrichment: {
+    context_summary: string | null
+    missing_info: string[]
+    possible_questions: string[]
+    processed_at: string | null
+  } | null
+  entities: {
+    persons: Array<{ name: string; original?: string }>
+    topics: Array<{ name: string; confidence: number }>
+    actions: Array<{ action: string; original?: string }>
+    places: Array<{ name: string; original?: string }>
+    dates: Array<{ value: string; original?: string }>
+  }
+  graph_nodes: Array<{ type: string; name: string }>
+  has_embedding: boolean
+}

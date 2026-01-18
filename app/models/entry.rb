@@ -3,10 +3,17 @@
 class Entry < ApplicationRecord
   SENTIMENTS = %w[positive neutral negative].freeze
 
+  has_many :entry_entities, dependent: :destroy
+  has_one :entry_enrichment, dependent: :destroy
+  has_one :entry_embedding, dependent: :destroy
+  has_many :graph_entry_edges, dependent: :destroy
+  has_many :graph_nodes, through: :graph_entry_edges
+
   validates :content, presence: true
   validates :sentiment, inclusion: { in: SENTIMENTS }, allow_nil: true
 
   after_create_commit :schedule_analysis
+  after_create_commit :schedule_processing
 
   scope :ordered, -> { order(created_at: :desc) }
   scope :in_date_range, ->(start_date, end_date) {
@@ -27,5 +34,9 @@ class Entry < ApplicationRecord
 
   def schedule_analysis
     AnalyzeEntryJob.perform_later(id)
+  end
+
+  def schedule_processing
+    ProcessEntryJob.perform_later(id)
   end
 end

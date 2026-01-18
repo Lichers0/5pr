@@ -8,6 +8,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :entries, only: [ :index, :show, :update ]
+    post "search", to: "search#create"
   end
   get "search", to: "search#index"
   get "settings", to: "settings#index"

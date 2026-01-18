@@ -3,17 +3,6 @@
 module Llm
   # Analyzes entry content to extract title, tags, sentiment, and structured text
   class EntryAnalyzer
-    SYSTEM_PROMPT = <<~PROMPT
-      You are an assistant that analyzes personal journal entries.
-      Analyze the provided text and return a JSON object with:
-      - title: A concise one-sentence summary in the same language as the content
-      - tags: An array of 3-5 relevant keywords/topics in the same language as the content
-      - sentiment: One of "positive", "neutral", or "negative"
-      - structured_text: An array of 3-7 key points extracted from the text, each point should be a concise statement in the same language as the content. Structure the raw thoughts into clear, actionable or informative bullet points.
-
-      Return ONLY valid JSON, no additional text.
-    PROMPT
-
     Result = Data.define(:title, :tags, :sentiment, :structured_text) do
       def to_h
         { title: title, tags: tags, sentiment: sentiment, structured_text: structured_text }
@@ -30,7 +19,7 @@ module Llm
       return empty_result if content.blank?
 
       response = Client.json_chat([
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: PromptLoader.load(:entry_analyzer) },
         { role: "user", content: content }
       ])
 

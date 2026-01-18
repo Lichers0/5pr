@@ -2,8 +2,8 @@ source "https://rubygems.org"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.1"
-# Use sqlite3 as the database for Active Record
-gem "sqlite3", ">= 2.1"
+# Use PostgreSQL as the database for Active Record
+gem "pg", "~> 1.5"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
@@ -55,6 +55,8 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
+  # Pin minitest to 5.x for Rails 8.1 compatibility
+  gem "minitest", "~> 5.25"
 end
 
 gem "inertia_rails", "~> 3.15"
@@ -66,3 +68,6 @@ gem "sts_bridge", path: "~/dev/sts/sts_gem/main/sts_bridge"
 
 # OpenAI API client
 gem "ruby-openai", "~> 7.0"
+
+# pgvector support for vector similarity search
+gem "neighbor", "~> 0.4"
