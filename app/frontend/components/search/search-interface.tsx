@@ -137,6 +137,15 @@ export function SearchInterface() {
   }
 
   const handleHistoryClick = (item: { query: string; result: SearchResult }) => {
+    // Swap: current goes to history, clicked becomes current
+    if (currentQuery && result) {
+      setHistory((prev) =>
+        [
+          ...prev.filter((h) => h.query !== item.query), // remove clicked from history
+          { query: currentQuery, result }, // add current to history
+        ].slice(-3)
+      )
+    }
     setResult(item.result)
     setCurrentQuery(item.query)
   }
