@@ -34,6 +34,7 @@ interface ApiResponse {
 export function SearchInterface() {
   const [isSearching, setIsSearching] = useState(false)
   const [result, setResult] = useState<SearchResult | null>(null)
+  const [currentQuery, setCurrentQuery] = useState<string | null>(null)
   const [history, setHistory] = useState<{ query: string; result: SearchResult }[]>([])
   const [debugCopied, setDebugCopied] = useState(false)
 
@@ -51,8 +52,9 @@ export function SearchInterface() {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY)
       if (saved) {
-        const { result: savedResult, history: savedHistory } = JSON.parse(saved)
+        const { result: savedResult, currentQuery: savedQuery, history: savedHistory } = JSON.parse(saved)
         if (savedResult) setResult(savedResult)
+        if (savedQuery) setCurrentQuery(savedQuery)
         if (savedHistory) setHistory(savedHistory)
       }
     } catch {
@@ -63,9 +65,9 @@ export function SearchInterface() {
   // Save state to sessionStorage when it changes
   useEffect(() => {
     if (result || history.length > 0) {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ result, history }))
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ result, currentQuery, history }))
     }
-  }, [result, history])
+  }, [result, currentQuery, history])
 
   const handleSearch = async (searchQuery: string) => {
     if (!searchQuery.trim()) return
@@ -109,7 +111,9 @@ export function SearchInterface() {
       }
 
       setResult(searchResult)
-      setHistory((prev) => [...prev, { query: searchQuery, result: searchResult }])
+      setCurrentQuery(searchQuery)
+      // Keep only last 3 items in history
+      setHistory((prev) => [...prev, { query: searchQuery, result: searchResult }].slice(-3))
     } catch (error) {
       console.error("Search error:", error)
       setResult({
@@ -123,12 +127,18 @@ export function SearchInterface() {
 
   const handleClear = () => {
     setResult(null)
+    setCurrentQuery(null)
     setHistory([])
     sessionStorage.removeItem(STORAGE_KEY)
   }
 
   const handleSuggestionClick = (suggestion: string) => {
     handleSearch(suggestion)
+  }
+
+  const handleHistoryClick = (item: { query: string; result: SearchResult }) => {
+    setResult(item.result)
+    setCurrentQuery(item.query)
   }
 
   const showZeroState = !result && !isSearching && history.length === 0
@@ -153,7 +163,13 @@ export function SearchInterface() {
         {showZeroState && <SearchSuggestions onSuggestionClick={handleSuggestionClick} />}
 
         {(result || isSearching || history.length > 0) && (
-          <SearchResults result={result} isSearching={isSearching} history={history} />
+          <SearchResults
+            result={result}
+            currentQuery={currentQuery}
+            isSearching={isSearching}
+            history={history}
+            onHistoryClick={handleHistoryClick}
+          />
         )}
 
         {/* Debug info (development only) */}

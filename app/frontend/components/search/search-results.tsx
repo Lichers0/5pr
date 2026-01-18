@@ -5,11 +5,13 @@ import { Pin, Loader2 } from "lucide-react"
 
 interface SearchResultsProps {
   result: SearchResult | null
+  currentQuery: string | null
   isSearching: boolean
   history: { query: string; result: SearchResult }[]
+  onHistoryClick?: (item: { query: string; result: SearchResult }) => void
 }
 
-export function SearchResults({ result, isSearching, history }: SearchResultsProps) {
+export function SearchResults({ result, currentQuery, isSearching, history, onHistoryClick }: SearchResultsProps) {
   if (isSearching) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
@@ -20,9 +22,6 @@ export function SearchResults({ result, isSearching, history }: SearchResultsPro
   }
 
   if (!result) return null
-
-  // Get current query from the last history item
-  const currentQuery = history.length > 0 ? history[history.length - 1].query : null
 
   return (
     <div className="space-y-8">
@@ -64,15 +63,19 @@ export function SearchResults({ result, isSearching, history }: SearchResultsPro
         )}
       </div>
 
-      {/* History */}
+      {/* History - show up to 2 previous questions (current is 3rd) */}
       {history.length > 1 && (
         <div className="space-y-4 pt-4 border-t border-border/50">
           <p className="text-xs text-muted-foreground uppercase tracking-wide">Предыдущие вопросы</p>
-          {history.slice(0, -1).map((item, i) => (
-            <div key={i} className="p-4 rounded-xl bg-muted/30">
+          {history.slice(-3, -1).reverse().map((item, i) => (
+            <button
+              key={i}
+              onClick={() => onHistoryClick?.(item)}
+              className="w-full text-left p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
+            >
               <p className="text-sm font-medium text-foreground">{item.query}</p>
               <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{item.result.answer}</p>
-            </div>
+            </button>
           ))}
         </div>
       )}

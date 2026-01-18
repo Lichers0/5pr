@@ -36,9 +36,12 @@ export function EntryCard({ entry, isProcessing }: EntryCardProps) {
   return (
     <Link href={`/entries/${entry.id}`} className="block group">
       <article className="p-5 rounded-2xl bg-card hover:bg-accent/50 transition-colors">
-        <h3 className="font-medium text-foreground mb-2 group-hover:text-primary transition-colors">
-          {entry.title || "Без названия"}
-        </h3>
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <h3 className="font-medium text-foreground group-hover:text-primary transition-colors">
+            {entry.title || "Без названия"}
+          </h3>
+          <span className="text-[10px] text-muted-foreground/50 shrink-0">#{entry.id}</span>
+        </div>
 
         <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2 mb-4">
           {entry.preview}
