@@ -1,0 +1,23 @@
+obed:
+  group_name: "питание"
+  word: "обед"
+
+uzhin:
+  group_name: "питание"
+  word: "ужин"
+
+zavtrak:
+  group_name: "питание"
+  word: "завтрак"
+
+eda:
+  group_name: "питание"
+  word: "еда"
+
+vstrecha:
+  group_name: "встреча"
+  word: "встретился"
+
+rabota:
+  group_name: "работа"
+  word: "проект"

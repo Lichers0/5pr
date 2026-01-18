@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-CANONICAL_TERMS = {
+SYNONYM_GROUPS = {
   "питание" => %w[обед ужин завтрак кушать еда ланч перекус],
   "встреча" => %w[встретился встреча увиделся пересеклись созвон звонок разговор],
   "работа" => %w[проект задача рабочий офис коллега дедлайн],
@@ -9,8 +9,8 @@ CANONICAL_TERMS = {
   "отдых" => %w[отпуск выходной релакс путешествие поездка]
 }.freeze
 
-CANONICAL_TERMS.each do |canonical, terms|
-  terms.each do |term|
-    CanonicalTerm.find_or_create_by!(canonical: canonical, term: term)
+SYNONYM_GROUPS.each do |group_name, words|
+  words.each do |word|
+    Synonym.find_or_create_by!(group_name: group_name, word: word)
   end
 end

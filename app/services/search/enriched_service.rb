@@ -46,7 +46,7 @@ module Search
           { original: p[:original] || p[:name], canonical: p[:name] }
         end,
         topics: llm_result.topics.map do |t|
-          { original: t[:name], canonical: canonicalize_topic(t[:name]) }
+          { original: t[:name], canonical: t[:name].downcase }
         end,
         actions: llm_result.actions.map do |a|
           { original: a[:original] || a[:action], canonical: a[:action] }
@@ -55,11 +55,6 @@ module Search
           { original: p[:name], canonical: p[:name].downcase }
         end
       }
-    end
-
-    def canonicalize_topic(topic)
-      # First try canonical dictionary, then use topic as-is
-      CanonicalTerm.normalize(topic.downcase)
     end
 
     def collect_search_terms(search_terms, filters)
@@ -75,7 +70,7 @@ module Search
     def expand_with_synonyms(terms)
       expanded = terms.dup
       terms.each do |term|
-        synonyms = CanonicalTerm.expand(term)
+        synonyms = Synonym.expand(term)
         expanded.concat(synonyms)
       end
       expanded.uniq

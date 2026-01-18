@@ -8,11 +8,11 @@ EntryEmbedding.destroy_all
 EntryEnrichment.destroy_all
 EntryEntity.destroy_all
 Entry.destroy_all
-CanonicalTerm.destroy_all
+Synonym.destroy_all
 
-puts "📚 Loading canonical terms..."
-load Rails.root.join("db/seeds/canonical_terms.rb")
-puts "  ✓ Created #{CanonicalTerm.count} canonical terms"
+puts "📚 Loading synonyms..."
+load Rails.root.join("db/seeds/synonyms.rb")
+puts "  ✓ Created #{Synonym.count} synonyms"
 
 puts "\n📝 Creating entries with full search indexing..."
 
