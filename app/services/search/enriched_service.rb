@@ -43,13 +43,13 @@ module Search
 
       {
         persons: llm_result.persons.map do |p|
-          { original: p[:original] || p[:name], canonical: p[:name] }
+          { original: p[:original] || p[:name], canonical: p[:name].downcase }
         end,
         topics: llm_result.topics.map do |t|
           { original: t[:name], canonical: t[:name].downcase }
         end,
         actions: llm_result.actions.map do |a|
-          { original: a[:original] || a[:action], canonical: a[:action] }
+          { original: a[:original] || a[:action], canonical: a[:action].downcase }
         end,
         places: llm_result.places.map do |p|
           { original: p[:name], canonical: p[:name].downcase }

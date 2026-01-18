@@ -1,5 +1,6 @@
 import type { EntryDebug } from "@/types/entry"
-import { Check, X } from "lucide-react"
+import { Check, Copy, X } from "lucide-react"
+import { useState } from "react"
 
 interface EntryDebugInfoProps {
   debug: EntryDebug
@@ -7,6 +8,15 @@ interface EntryDebugInfoProps {
 
 export function EntryDebugInfo({ debug }: EntryDebugInfoProps) {
   const { enrichment, entities, graph_nodes, has_embedding } = debug
+  const [copied, setCopied] = useState(false)
+
+  const copyToClipboard = () => {
+    const text = JSON.stringify(debug, null, 2)
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
 
   return (
     <details className="text-xs text-muted-foreground">
@@ -15,6 +25,22 @@ export function EntryDebugInfo({ debug }: EntryDebugInfoProps) {
       </summary>
 
       <div className="mt-3 space-y-4 p-4 bg-muted/30 rounded-lg">
+        <button
+          onClick={copyToClipboard}
+          className="flex items-center gap-1.5 px-2 py-1 text-xs bg-muted hover:bg-muted/80 rounded transition-colors"
+        >
+          {copied ? (
+            <>
+              <Check className="w-3 h-3 text-green-600" />
+              <span>Скопировано</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-3 h-3" />
+              <span>Копировать JSON</span>
+            </>
+          )}
+        </button>
         {/* Embedding status */}
         <div className="flex items-center gap-2">
           <span className="font-medium">Embedding:</span>
