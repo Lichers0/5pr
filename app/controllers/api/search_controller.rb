@@ -9,7 +9,8 @@ module Api
         query: params[:query],
         strategies: params[:strategies] || %w[enriched embeddings graph],
         limit: params[:limit] || 10,
-        include_debug: params[:include_debug] != false
+        include_debug: params[:include_debug] != false,
+        timezone: params[:timezone] || "UTC"
       )
 
       render json: result

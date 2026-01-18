@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { SearchInput } from "./search-input"
 import { SearchSuggestions } from "./search-suggestions"
 import { SearchResults } from "./search-results"
-import { Eraser } from "lucide-react"
+import { Eraser, Copy, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 const STORAGE_KEY = "search_state"
@@ -35,6 +35,16 @@ export function SearchInterface() {
   const [isSearching, setIsSearching] = useState(false)
   const [result, setResult] = useState<SearchResult | null>(null)
   const [history, setHistory] = useState<{ query: string; result: SearchResult }[]>([])
+  const [debugCopied, setDebugCopied] = useState(false)
+
+  const copyDebugToClipboard = () => {
+    if (!result?.debug) return
+    const text = JSON.stringify(result.debug, null, 2)
+    navigator.clipboard.writeText(text).then(() => {
+      setDebugCopied(true)
+      setTimeout(() => setDebugCopied(false), 2000)
+    })
+  }
 
   // Restore state from sessionStorage on mount
   useEffect(() => {
@@ -62,6 +72,9 @@ export function SearchInterface() {
 
     setIsSearching(true)
 
+    // Get user's timezone from browser
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
     try {
       const response = await fetch("/api/search", {
         method: "POST",
@@ -72,6 +85,7 @@ export function SearchInterface() {
           query: searchQuery,
           strategies: ["enriched", "embeddings", "graph"],
           include_debug: true,
+          timezone,
         }),
       })
 
@@ -146,9 +160,27 @@ export function SearchInterface() {
         {result?.debug && (
           <details className="mt-8 text-xs text-muted-foreground">
             <summary className="cursor-pointer hover:text-foreground">Debug info</summary>
-            <pre className="mt-2 p-3 bg-muted rounded-lg overflow-auto">
-              {JSON.stringify(result.debug, null, 2)}
-            </pre>
+            <div className="mt-2 p-3 bg-muted rounded-lg">
+              <button
+                onClick={copyDebugToClipboard}
+                className="flex items-center gap-1.5 px-2 py-1 mb-2 text-xs bg-background hover:bg-background/80 rounded transition-colors"
+              >
+                {debugCopied ? (
+                  <>
+                    <Check className="w-3 h-3 text-green-600" />
+                    <span>Скопировано</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" />
+                    <span>Копировать JSON</span>
+                  </>
+                )}
+              </button>
+              <pre className="overflow-auto">
+                {JSON.stringify(result.debug, null, 2)}
+              </pre>
+            </div>
           </details>
         )}
       </div>

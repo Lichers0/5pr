@@ -11,11 +11,15 @@ module Search
       save_enrichment(entry)
     end
 
-    def search(parsed_query:, limit: 10)
+    def search(parsed_query:, limit: 10, timezone: "UTC")
+      @timezone = ActiveSupport::TimeZone[timezone] || ActiveSupport::TimeZone["UTC"]
       filters = parsed_query[:filters] || {}
       search_terms = collect_search_terms(parsed_query[:search_terms], filters)
 
-      return { entry_ids: [], method: "canonical_match" } if search_terms.empty?
+      # If no search terms but has date_range, return all entries for that period
+      if search_terms.empty?
+        return search_by_date_only(filters[:date_range], limit)
+      end
 
       # Expand terms with synonyms
       expanded_terms = expand_with_synonyms(search_terms)
@@ -32,6 +36,21 @@ module Search
       {
         entry_ids: entry_ids,
         method: "canonical_match"
+      }
+    end
+
+    # Search by date only when no specific terms provided
+    # "Что я делал вчера?" → returns all entries from yesterday
+    def search_by_date_only(date_range, limit)
+      return { entry_ids: [], method: "date_only" } unless date_range
+
+      scope = Entry.all
+      scope = apply_date_filter_to_entries(scope, date_range)
+      entry_ids = scope.order(created_at: :desc).limit(limit).pluck(:id)
+
+      {
+        entry_ids: entry_ids,
+        method: "date_only"
       }
     end
 
@@ -77,36 +96,52 @@ module Search
     end
 
     def apply_date_filter(scope, date_range)
-      return scope unless date_range.is_a?(Hash)
+      return scope unless date_range.is_a?(Hash) && date_range[:type] == "absolute"
 
-      case date_range[:type]
-      when "relative"
-        apply_relative_date_filter(scope, date_range[:value])
-      when "absolute"
-        scope = scope.where("entries.created_at >= ?", date_range[:from]) if date_range[:from]
-        scope = scope.where("entries.created_at <= ?", date_range[:to]) if date_range[:to]
-        scope
-      else
-        scope
+      # Convert dates from user timezone to UTC for database query
+      if date_range[:from]
+        from_utc = convert_to_utc(date_range[:from], start_of_day: true)
+        scope = scope.where("entries.created_at >= ?", from_utc)
       end
+
+      if date_range[:to]
+        to_utc = convert_to_utc(date_range[:to], start_of_day: false)
+        scope = scope.where("entries.created_at <= ?", to_utc)
+      end
+
+      scope
     end
 
-    def apply_relative_date_filter(scope, value)
-      case value
-      when "today"
-        scope.where("entries.created_at >= ?", Time.current.beginning_of_day)
-      when "yesterday"
-        scope.where("entries.created_at >= ?", 1.day.ago.beginning_of_day)
-             .where("entries.created_at < ?", Time.current.beginning_of_day)
-      when "last_week"
-        scope.where("entries.created_at >= ?", 1.week.ago.beginning_of_day)
-      when "last_month"
-        scope.where("entries.created_at >= ?", 1.month.ago.beginning_of_day)
-      when "last_year"
-        scope.where("entries.created_at >= ?", 1.year.ago.beginning_of_day)
-      else
-        scope
+    # Apply date filter directly to Entry model (without join)
+    def apply_date_filter_to_entries(scope, date_range)
+      return scope unless date_range.is_a?(Hash) && date_range[:type] == "absolute"
+
+      if date_range[:from]
+        from_utc = convert_to_utc(date_range[:from], start_of_day: true)
+        scope = scope.where("created_at >= ?", from_utc)
       end
+
+      if date_range[:to]
+        to_utc = convert_to_utc(date_range[:to], start_of_day: false)
+        scope = scope.where("created_at <= ?", to_utc)
+      end
+
+      scope
+    end
+
+    # Convert date in user's timezone to UTC
+    # start_of_day: true → 00:00:00 in user's timezone
+    # start_of_day: false → 23:59:59.999999 in user's timezone
+    def convert_to_utc(date, start_of_day:)
+      return nil unless date
+
+      time_in_tz = if start_of_day
+        @timezone.local(date.year, date.month, date.day, 0, 0, 0)
+      else
+        @timezone.local(date.year, date.month, date.day, 23, 59, 59)
+      end
+
+      time_in_tz.utc
     end
 
     def save_entities(entry, extracted)

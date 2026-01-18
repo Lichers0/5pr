@@ -8,20 +8,24 @@ module Search
       "graph" => GraphService
     }.freeze
 
-    def search(query:, strategies: STRATEGIES.keys, limit: 10, include_debug: true)
+    def search(query:, strategies: STRATEGIES.keys, limit: 10, include_debug: true, timezone: "UTC")
       start_time = Time.current
       strategy_results = {}
       all_entry_ids = []
 
+      # Get current date in user's timezone for LLM
+      tz = ActiveSupport::TimeZone[timezone] || ActiveSupport::TimeZone["UTC"]
+      current_date = Time.current.in_time_zone(tz).to_date
+
       # Parse query once with LLM
-      parsed = parse_query(query)
+      parsed = parse_query(query, current_date: current_date)
 
       strategies.each do |strategy_name|
         service = STRATEGIES[strategy_name]&.new
         next unless service
 
         strategy_start = Time.current
-        result = service.search(parsed_query: parsed, limit: limit)
+        result = service.search(parsed_query: parsed, limit: limit, timezone: timezone)
         strategy_time = ((Time.current - strategy_start) * 1000).round
 
         strategy_results[strategy_name] = result.merge(time_ms: strategy_time)
@@ -70,8 +74,8 @@ module Search
       }
     end
 
-    def parse_query(query)
-      Llm::QueryParser.parse(query).to_h
+    def parse_query(query, current_date:)
+      Llm::QueryParser.parse(query, current_date: current_date).to_h
     end
 
     def generate_answer(query, sources)

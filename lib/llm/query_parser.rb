@@ -4,10 +4,10 @@ module Llm
   # Parses natural language search queries into structured filters
   #
   # Usage:
-  #   result = Llm::QueryParser.parse("что я делал с Петром на прошлой неделе?")
+  #   result = Llm::QueryParser.parse("что я делал с Петром на прошлой неделе?", current_date: Date.current)
   #   result.intent         # => "find_entries"
   #   result.search_terms   # => []
-  #   result.filters        # => { persons: ["Пётр"], date_range: { type: "relative", value: "last_week" }, ... }
+  #   result.filters        # => { persons: ["Пётр"], date_range: { type: "absolute", from: Date, to: nil }, ... }
   class QueryParser
     Result = Data.define(:intent, :search_terms, :filters) do
       def to_h
@@ -16,20 +16,21 @@ module Llm
     end
 
     VALID_INTENTS = %w[find_entries count summarize compare].freeze
-    VALID_DATE_VALUES = %w[today yesterday last_week last_month last_year].freeze
     VALID_SENTIMENTS = %w[positive negative neutral].freeze
 
     class << self
-      def parse(query)
-        new.parse(query)
+      def parse(query, current_date: Date.current)
+        new.parse(query, current_date: current_date)
       end
     end
 
-    def parse(query)
+    def parse(query, current_date: Date.current)
       return empty_result if query.blank?
 
+      prompt = PromptLoader.load(:query_parser, current_date: current_date.to_s)
+
       response = Client.json_chat([
-        { role: "system", content: PromptLoader.load(:query_parser) },
+        { role: "system", content: prompt },
         { role: "user", content: query }
       ])
 
@@ -82,20 +83,13 @@ module Llm
       return nil unless date_range.is_a?(Hash)
 
       type = date_range["type"]&.to_s
-      return nil unless %w[relative absolute].include?(type)
+      return nil unless type == "absolute"
 
-      if type == "relative"
-        value = date_range["value"]&.to_s
-        return nil unless VALID_DATE_VALUES.include?(value)
+      from_date = parse_date(date_range["from"])
+      to_date = parse_date(date_range["to"])
+      return nil unless from_date || to_date
 
-        { type: "relative", value: value }
-      else
-        from_date = parse_date(date_range["from"])
-        to_date = parse_date(date_range["to"])
-        return nil unless from_date || to_date
-
-        { type: "absolute", from: from_date, to: to_date }
-      end
+      { type: "absolute", from: from_date, to: to_date }
     end
 
     def parse_date(date_str)

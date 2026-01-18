@@ -29,7 +29,8 @@ module Search
       end
     end
 
-    def search(parsed_query:, limit: 10)
+    def search(parsed_query:, limit: 10, timezone: "UTC")
+      @timezone = ActiveSupport::TimeZone[timezone] || ActiveSupport::TimeZone["UTC"]
       filters = parsed_query[:filters] || {}
       terms = collect_search_terms(parsed_query[:search_terms], filters)
 
@@ -114,36 +115,32 @@ module Search
     end
 
     def apply_date_filter(scope, date_range)
-      return scope unless date_range.is_a?(Hash)
+      return scope unless date_range.is_a?(Hash) && date_range[:type] == "absolute"
 
-      case date_range[:type]
-      when "relative"
-        apply_relative_date_filter(scope, date_range[:value])
-      when "absolute"
-        scope = scope.where("entries.created_at >= ?", date_range[:from]) if date_range[:from]
-        scope = scope.where("entries.created_at <= ?", date_range[:to]) if date_range[:to]
-        scope
-      else
-        scope
+      if date_range[:from]
+        from_utc = convert_to_utc(date_range[:from], start_of_day: true)
+        scope = scope.where("entries.created_at >= ?", from_utc)
       end
+
+      if date_range[:to]
+        to_utc = convert_to_utc(date_range[:to], start_of_day: false)
+        scope = scope.where("entries.created_at <= ?", to_utc)
+      end
+
+      scope
     end
 
-    def apply_relative_date_filter(scope, value)
-      case value
-      when "today"
-        scope.where("entries.created_at >= ?", Time.current.beginning_of_day)
-      when "yesterday"
-        scope.where("entries.created_at >= ?", 1.day.ago.beginning_of_day)
-             .where("entries.created_at < ?", Time.current.beginning_of_day)
-      when "last_week"
-        scope.where("entries.created_at >= ?", 1.week.ago.beginning_of_day)
-      when "last_month"
-        scope.where("entries.created_at >= ?", 1.month.ago.beginning_of_day)
-      when "last_year"
-        scope.where("entries.created_at >= ?", 1.year.ago.beginning_of_day)
+    # Convert date in user's timezone to UTC
+    def convert_to_utc(date, start_of_day:)
+      return nil unless date
+
+      time_in_tz = if start_of_day
+        @timezone.local(date.year, date.month, date.day, 0, 0, 0)
       else
-        scope
+        @timezone.local(date.year, date.month, date.day, 23, 59, 59)
       end
+
+      time_in_tz.utc
     end
   end
 end
