@@ -20,6 +20,7 @@ export async function fetchEntries({
   if (dateRange?.startDate && dateRange?.endDate) {
     params.set("start_date", formatDateForApi(dateRange.startDate))
     params.set("end_date", formatDateForApi(dateRange.endDate))
+    params.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone)
   }
 
   const response = await fetch(`/api/entries?${params}`)

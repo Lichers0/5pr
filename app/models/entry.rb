@@ -19,6 +19,14 @@ class Entry < ApplicationRecord
   scope :in_date_range, ->(start_date, end_date) {
     where(created_at: start_date.beginning_of_day..end_date.end_of_day) if start_date && end_date
   }
+  scope :in_date_range_with_timezone, ->(start_date, end_date, timezone) {
+    return none unless start_date && end_date
+
+    # Convert local dates to UTC for database query
+    start_utc = timezone.local(start_date.year, start_date.month, start_date.day, 0, 0, 0).utc
+    end_utc = timezone.local(end_date.year, end_date.month, end_date.day, 23, 59, 59).utc
+    where(created_at: start_utc..end_utc)
+  }
 
   # Generate preview from content (first 150 chars)
   def preview

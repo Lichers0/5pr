@@ -12,7 +12,8 @@ module Api
       if params[:start_date].present? && params[:end_date].present?
         start_date = Date.parse(params[:start_date])
         end_date = Date.parse(params[:end_date])
-        entries = entries.in_date_range(start_date, end_date)
+        timezone = ActiveSupport::TimeZone[params[:timezone]] || ActiveSupport::TimeZone["UTC"]
+        entries = entries.in_date_range_with_timezone(start_date, end_date, timezone)
       end
 
       # Pagination
