@@ -110,10 +110,20 @@ export function SearchInterface() {
         debug: data.debug,
       }
 
+      // Move current query to history before setting new result
+      if (currentQuery && result) {
+        setHistory((prev) =>
+          [
+            ...prev.filter((h) => h.query !== currentQuery), // avoid duplicates
+            { query: currentQuery, result },
+          ]
+            .filter((h) => h.query !== searchQuery) // remove new query if it was in history
+            .slice(-3)
+        )
+      }
+
       setResult(searchResult)
       setCurrentQuery(searchQuery)
-      // Keep only last 3 items in history
-      setHistory((prev) => [...prev, { query: searchQuery, result: searchResult }].slice(-3))
     } catch (error) {
       console.error("Search error:", error)
       setResult({

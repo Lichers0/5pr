@@ -10,12 +10,26 @@ interface SearchInputProps {
   isSearching: boolean
 }
 
+const BRAILLE_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+
 export function SearchInput({ onSearch, isSearching }: SearchInputProps) {
   const [value, setValue] = useState("")
+  const [spinnerFrame, setSpinnerFrame] = useState(0)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // Get voice recording state from context
-  const { isConnected, transcribedText, clearTranscribedText } = useVoiceRecording()
+  const { isConnected, transcribedText, clearTranscribedText, processingStatus } = useVoiceRecording()
+
+  const isTranscribing = processingStatus === "processing"
+
+  // Braille spinner animation for voice transcription
+  useEffect(() => {
+    if (!isTranscribing) return
+    const interval = setInterval(() => {
+      setSpinnerFrame((prev) => (prev + 1) % BRAILLE_FRAMES.length)
+    }, 80)
+    return () => clearInterval(interval)
+  }, [isTranscribing])
 
   // Append transcribed text to input when it changes
   useEffect(() => {
@@ -73,16 +87,28 @@ export function SearchInput({ onSearch, isSearching }: SearchInputProps) {
           style={{ maxHeight: `${24 * 4 + 28}px` }}
         />
 
-        {/* Bottom row inside container: status dot ... submit button */}
+        {/* Bottom row inside container: status indicators ... submit button */}
         <div className="flex items-center justify-between mt-2">
-          {/* Connection status dot */}
-          <span
-            className={cn(
-              "w-2 h-2 rounded-full",
-              isConnected ? "bg-green-500" : "bg-red-500",
+          {/* Status indicators */}
+          <div className="flex items-center gap-1.5">
+            {/* Connection status dot */}
+            <span
+              className={cn(
+                "w-2 h-2 rounded-full",
+                isConnected ? "bg-green-500" : "bg-red-500",
+              )}
+              title={isConnected ? "Подключено" : "Нет соединения"}
+            />
+            {/* Transcription spinner */}
+            {isTranscribing && (
+              <span
+                className="text-xs text-muted-foreground leading-none"
+                title="Транскрибация..."
+              >
+                {BRAILLE_FRAMES[spinnerFrame]}
+              </span>
             )}
-            title={isConnected ? "Подключено" : "Нет соединения"}
-          />
+          </div>
 
           {/* Submit button */}
           <button
